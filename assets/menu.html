@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>menu</title>
+<style>
+  html, body { margin: 0; }
+  body {
+    width: 760px; height: 690px; overflow: hidden;
+    font: 13px/1 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+    background: linear-gradient(160deg, #1fb5c9 0%, #2b6fe0 100%);
+    position: relative; color: #1d1d1f;
+  }
+  .bar {
+    position: absolute; top: 0; left: 0; right: 0; height: 30px;
+    background: rgba(255,255,255,.55); backdrop-filter: blur(20px);
+    display: flex; justify-content: flex-end; align-items: center; gap: 18px; padding: 0 16px;
+    font-size: 13px; font-weight: 500;
+  }
+  .bar .ico { width: 18px; height: 18px; }
+  .bar .on { background: rgba(0,0,0,.12); border-radius: 5px; padding: 3px 7px; display: flex; }
+  .menu {
+    position: absolute; top: 36px; right: 78px; width: 330px;
+    background: rgba(246,246,246,.96); border-radius: 10px; padding: 5px;
+    box-shadow: 0 0 0 .5px rgba(0,0,0,.2), 0 18px 50px rgba(0,0,0,.35);
+  }
+  .row { height: 24px; display: flex; align-items: center; padding: 0 10px 0 24px; border-radius: 5px; position: relative; white-space: nowrap; }
+  .row.dim { color: #8a8a8e; padding-left: 10px; }
+  .row.top { padding-left: 24px; }
+  .row.in { padding-left: 40px; }
+  .row.check::before { content: "✓"; position: absolute; left: 9px; font-weight: 600; }
+  .row.in.check::before { left: 25px; }
+  .row.arrow::after { content: "›"; position: absolute; right: 10px; color: #8a8a8e; font-size: 16px; }
+  .row.hi { background: #2f7bf6; color: #fff; }
+  .row.hi::after { color: #fff; }
+  .sep { height: 1px; background: rgba(0,0,0,.1); margin: 5px 10px; }
+  .slider { height: 28px; display: flex; align-items: center; padding-left: 40px; }
+  .track { width: 190px; height: 4px; background: #d0d0d4; border-radius: 2px; position: relative; }
+  .track i { position: absolute; left: 0; top: 0; bottom: 0; width: 62%; background: #2f7bf6; border-radius: 2px; }
+  .track b { position: absolute; left: 62%; top: -8px; width: 20px; height: 20px; margin-left: -10px; background: #fff; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+  .sub {
+    position: absolute; top: 329px; right: 412px; width: 210px;
+    background: rgba(246,246,246,.96); border-radius: 10px; padding: 5px;
+    box-shadow: 0 0 0 .5px rgba(0,0,0,.2), 0 18px 50px rgba(0,0,0,.35);
+  }
+  .note { position: absolute; left: 24px; bottom: 20px; color: rgba(255,255,255,.9); font-size: 12px; }
+</style>
+<div class="bar">
+  <span class="on"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4.5" height="7" rx="1.8" fill="#1d1d1f"/><rect x="17" y="13" width="4.5" height="7" rx="1.8" fill="#1d1d1f"/></svg></span>
+  <span>周五 09:41</span>
+</div>
+<div class="menu">
+  <div class="row dim">耳机：AirPods Pro，已连接</div>
+  <div class="sep"></div>
+  <div class="row dim">输出</div>
+  <div class="row in check">AirPods Pro</div>
+  <div class="row in">桌面音箱</div>
+  <div class="row in">Mac mini 扬声器</div>
+  <div class="slider"><div class="track"><i></i><b></b></div></div>
+  <div class="sep"></div>
+  <div class="row dim">输入</div>
+  <div class="row in">AirPods Pro</div>
+  <div class="row in check">USB 麦克风</div>
+  <div class="row in">麦克风静音</div>
+  <div class="sep"></div>
+  <div class="row top check">耳机连上、断开时自动切换</div>
+  <div class="row top arrow hi">耳机是哪个</div>
+  <div class="row top">连上耳机时，麦克风也切到耳机</div>
+  <div class="row top arrow">耳机断开后，声音切回</div>
+  <div class="row top arrow">耳机断开后，麦克风切回</div>
+  <div class="row top">现在切到耳机</div>
+  <div class="row top">现在切回</div>
+  <div class="sep"></div>
+  <div class="row top check">菜单栏只显示图标</div>
+  <div class="row top check">登录时打开</div>
+  <div class="row top">声音设置…</div>
+  <div class="row top">项目主页（GitHub）</div>
+  <div class="sep"></div>
+  <div class="row top">退出 Auto Audio Switch</div>
+</div>
+<div class="sub">
+  <div class="row top check">AirPods Pro</div>
+  <div class="row top">桌面音箱</div>
+  <div class="row top">Mac mini 扬声器</div>
+  <div class="sep"></div>
+  <div class="row top">不指定耳机</div>
+</div>
+<div class="note">菜单示意图，按实际界面绘制</div>
+</html>
