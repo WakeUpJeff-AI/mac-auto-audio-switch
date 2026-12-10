@@ -5,6 +5,9 @@
 //
 //   swiftc tests/fake-headset.swift -o /tmp/fake-headset && /tmp/fake-headset 6
 //
+// Options: a number = seconds to keep it connected (default 6); --with-mic gives the fake
+// headset a microphone too; --restore puts your default devices back afterwards.
+//
 // To use it: start Auto Audio Switch, run this once and choose "Fake Headset" under
 // "Which device is the headset" while it exists, then run it again and watch the output change.
 import CoreAudio
@@ -31,10 +34,12 @@ func allDevices() -> [AudioObjectID] {
     return ids
 }
 
-func hasOutput(_ id: AudioObjectID) -> Bool {
-    var a = addr(kAudioDevicePropertyStreams, kAudioObjectPropertyScopeOutput); var n: UInt32 = 0
+func hasStreams(_ id: AudioObjectID, _ scope: AudioObjectPropertyScope) -> Bool {
+    var a = addr(kAudioDevicePropertyStreams, scope); var n: UInt32 = 0
     return AudioObjectGetPropertyDataSize(id, &a, 0, nil, &n) == noErr && n > 0
 }
+func hasOutput(_ id: AudioObjectID) -> Bool { hasStreams(id, kAudioObjectPropertyScopeOutput) }
+func hasInput(_ id: AudioObjectID) -> Bool { hasStreams(id, kAudioObjectPropertyScopeInput) }
 
 func transport(_ id: AudioObjectID) -> UInt32 {
     var a = addr(kAudioDevicePropertyTransportType); var v = UInt32(0); var n = UInt32(4)
@@ -42,15 +47,28 @@ func transport(_ id: AudioObjectID) -> UInt32 {
     return v
 }
 
-func defaultOutputName() -> String {
-    var a = addr(kAudioHardwarePropertyDefaultOutputDevice); var id = AudioObjectID(0); var n = UInt32(4)
+func defaultID(_ sel: AudioObjectPropertySelector) -> AudioObjectID {
+    var a = addr(sel); var id = AudioObjectID(0); var n = UInt32(4)
     AudioObjectGetPropertyData(system, &a, 0, nil, &n, &id)
-    return string(id, kAudioObjectPropertyName)
+    return id
+}
+
+func setDefault(_ sel: AudioObjectPropertySelector, _ id: AudioObjectID) {
+    var a = addr(sel); var dev = id
+    AudioObjectSetPropertyData(system, &a, 0, nil, UInt32(4), &dev)
+}
+
+/// "output / input" names of the current default devices.
+func defaultOutputName() -> String {
+    let out = string(defaultID(kAudioHardwarePropertyDefaultOutputDevice), kAudioObjectPropertyName)
+    let inp = string(defaultID(kAudioHardwarePropertyDefaultInputDevice), kAudioObjectPropertyName)
+    return "output \"\(out)\", input \"\(inp)\""
 }
 
 func pause(_ seconds: Double) { RunLoop.current.run(until: Date().addingTimeInterval(seconds)) }
 
-let hold = Double(CommandLine.arguments.dropFirst().first ?? "6") ?? 6
+let hold = CommandLine.arguments.dropFirst().compactMap { Double($0) }.first ?? 6
+let withMic = CommandLine.arguments.contains("--with-mic")
 
 // Wrap a real output: built-in speakers if there are any, otherwise any simple output.
 let outputs = allDevices().filter(hasOutput)
@@ -59,16 +77,22 @@ guard let real = simple.first(where: { transport($0) == kAudioDeviceTransportTyp
     print("no real output device to wrap"); exit(1)
 }
 let realUID = string(real, kAudioDevicePropertyDeviceUID)
+var subDevices: [[String: Any]] = [[kAudioSubDeviceUIDKey: realUID]]
+if withMic {
+    let mics = allDevices().filter { hasInput($0) && $0 != real && ![kAudioDeviceTransportTypeAggregate, kAudioDeviceTransportTypeVirtual].contains(transport($0)) }
+    guard let mic = mics.first else { print("no real microphone to wrap"); exit(1) }
+    subDevices.append([kAudioSubDeviceUIDKey: string(mic, kAudioDevicePropertyDeviceUID)])
+    print("fake headset microphone wraps \"\(string(mic, kAudioObjectPropertyName))\"")
+}
 
-var originalAddress = addr(kAudioHardwarePropertyDefaultOutputDevice)
-var original = AudioObjectID(0); var originalSize = UInt32(4)
-AudioObjectGetPropertyData(system, &originalAddress, 0, nil, &originalSize, &original)
+let originalOutput = defaultID(kAudioHardwarePropertyDefaultOutputDevice)
+let originalInput = defaultID(kAudioHardwarePropertyDefaultInputDevice)
 
 print("before:  \(defaultOutputName())")
 let description: [String: Any] = [
     kAudioAggregateDeviceNameKey: "Fake Headset",
     kAudioAggregateDeviceUIDKey: fakeUID,
-    kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: realUID]],
+    kAudioAggregateDeviceSubDeviceListKey: subDevices,
     kAudioAggregateDeviceMainSubDeviceKey: realUID,
     kAudioAggregateDeviceIsPrivateKey: 0,
 ]
@@ -83,12 +107,11 @@ print("fake headset disconnected")
 pause(hold)
 print("after:   \(defaultOutputName())")
 
-// With --restore, put the default output back to what it was before the test.
+// With --restore, put the default devices back to what they were before the test.
 if CommandLine.arguments.contains("--restore") {
-    for sel in [kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDefaultSystemOutputDevice] {
-        var a = addr(sel); var id = original
-        AudioObjectSetPropertyData(system, &a, 0, nil, UInt32(4), &id)
-    }
+    setDefault(kAudioHardwarePropertyDefaultOutputDevice, originalOutput)
+    setDefault(kAudioHardwarePropertyDefaultSystemOutputDevice, originalOutput)
+    setDefault(kAudioHardwarePropertyDefaultInputDevice, originalInput)
     pause(1)
     print("restored: \(defaultOutputName())")
 }

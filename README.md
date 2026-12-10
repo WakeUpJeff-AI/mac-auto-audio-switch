@@ -132,7 +132,7 @@ swiftc tests/fake-headset.swift -o /tmp/fake-headset
 /tmp/fake-headset 6 --restore
 ```
 
-第一次运行时在菜单的「耳机是哪个」里选中 "Fake Headset"，再运行一次就能看到输出切过去又切回来。
+第一次运行时在菜单的「耳机是哪个」里选中 "Fake Headset"，再运行一次就能看到输出切过去又切回来。加上 `--with-mic`，假耳机会带一个麦克风，可以用来检查「连上耳机时，麦克风也切到耳机」这个开关。
 
 ## 已知限制
 
