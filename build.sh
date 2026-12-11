@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "${0:A:h}"
 
-VERSION="1.0.0"
+VERSION="1.0.1"
 APP="build/Auto Audio Switch.app"
 BIN="$APP/Contents/MacOS/AutoAudioSwitch"
 FRAMEWORKS=(-framework AppKit -framework AudioToolbox -framework CoreAudio -framework IOKit -framework ServiceManagement)

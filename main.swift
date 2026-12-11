@@ -189,14 +189,20 @@ func uidStem(_ uid: String) -> String {
     return uid
 }
 
+/// True if a process with exactly this name is running. Asks the system directly instead of
+/// starting `pgrep`: this runs on a timer, and starting a program every time was almost all
+/// of the app's CPU use.
 func isProcessRunning(_ name: String) -> Bool {
-    let p = Process()
-    p.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
-    p.arguments = ["-x", name]
-    p.standardOutput = FileHandle.nullDevice
-    do { try p.run() } catch { return false }
-    p.waitUntilExit()
-    return p.terminationStatus == 0
+    let capacity = Int(proc_listallpids(nil, 0)) + 64
+    guard capacity > 64 else { return false }
+    var pids = [pid_t](repeating: 0, count: capacity)
+    let count = Int(proc_listallpids(&pids, Int32(capacity * MemoryLayout<pid_t>.size)))
+    guard count > 0 else { return false }
+    var buffer = [CChar](repeating: 0, count: 64)
+    for pid in pids.prefix(min(count, capacity)) where pid > 0 {
+        if proc_name(pid, &buffer, UInt32(buffer.count)) > 0, String(cString: buffer) == name { return true }
+    }
+    return false
 }
 
 // MARK: - App
@@ -238,7 +244,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         refreshStatus()
         listenForAudioChanges()
         startReceiverMonitor()
-        Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in self?.keepReceiverHelperRunning() }
+        let helperCheck = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in self?.keepReceiverHelperRunning() }
+        helperCheck.tolerance = 10      // lets macOS batch this with other wake-ups
         log("started; headset \(headsetChosen ? "\"\(headsetName)\" \(headsetPresent ? "connected" : "not connected")" : "not chosen yet")")
     }
 
